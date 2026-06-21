@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Float — credit card wallet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<!-- OCR engine (in-browser). Requires internet on the device running the app. -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+<div class="phone" role="application" aria-label="Float wallet">
+  <div class="notch"></div>
+  <div class="statusbar">
+    <span>9:41</span>
+    <div class="dots"><span></span><span></span><span></span><span style="opacity:.3"></span>
+      <span id="sb-date" style="margin-left:6px;width:auto;height:auto;background:none"></span></div>
+  </div>
+
+  <div class="screens">
+
+    <!-- HOME -->
+    <section class="screen active" id="home">
+      <div class="head"><div class="eyebrow">Your cards · today</div>
+        <h1 class="title">Best card to use<br>right now</h1></div>
+      <div id="home-body"></div>
+    </section>
+
+    <!-- PURCHASE -->
+    <section class="screen" id="purchase">
+      <div class="head"><div class="eyebrow">Plan a purchase</div>
+        <h1 class="title">Which card<br>should I swipe?</h1>
+        <div class="sub">Enter what you’re about to spend. Float picks the card that buys you the most time before payment.</div></div>
+      <div id="purchase-body"></div>
+    </section>
+
+    <!-- ADD -->
+    <section class="screen" id="add">
+      <div class="head"><div class="eyebrow">Add a card</div>
+        <h1 class="title">Scan, then set<br>your dates</h1></div>
+
+      <div class="scanwrap">
+        <div class="viewport" id="viewport">
+          <video id="cam" playsinline muted style="display:none"></video>
+          <img id="still" alt="captured card" style="display:none">
+          <div class="placeholder" id="ph">Start the camera or upload a photo of the front of your card</div>
+          <div class="overlay">
+            <div class="corner c1"></div><div class="corner c2"></div>
+            <div class="corner c3"></div><div class="corner c4"></div>
+            <div class="laser"></div>
+          </div>
+        </div>
+        <canvas id="frame" style="display:none"></canvas>
+        <div class="scan-actions">
+          <button class="b-ghost" id="btn-start" onclick="startCamera()">Start camera</button>
+          <button class="b-primary" id="btn-capture" style="display:none" onclick="captureFrame()">Capture</button>
+        </div>
+        <div class="scan-status" id="scan-status"></div>
+        <div class="alt-links">
+          <label class="alt-link"><a>Upload a photo</a>
+            <input type="file" accept="image/*" capture="environment" style="display:none" onchange="onFile(this)"></label>
+          <a onclick="manualEntry()">Enter manually</a>
+        </div>
+      </div>
+
+      <div class="privacy"><span>🔒</span><span>Card scanning happens on your device. Only the last 4 digits are saved — the full number is never stored or sent anywhere.</span></div>
+
+      <!-- confirm / edit form -->
+      <div id="confirm" style="display:none">
+        <div class="ok-label">✓ Confirm card details</div>
+        <div class="datefields">
+          <div class="field"><label>Bank</label>
+            <select id="f-bank">
+              <option>HDFC</option><option>ICICI</option><option>Axis</option><option>SBI</option>
+              <option>Amex</option><option>Kotak</option><option>Yes Bank</option><option>IndusInd</option><option>Other</option>
+            </select></div>
+          <div class="field"><label>Network</label>
+            <select id="f-network">
+              <option>Visa</option><option>Mastercard</option><option>RuPay</option><option>Amex</option><option>Diners/Discover</option><option>Card</option>
+            </select></div>
+        </div>
+        <div class="field"><label>Last 4 digits</label>
+          <input id="f-last4" inputmode="numeric" maxlength="4" placeholder="4821"></div>
+
+        <div class="datefields">
+          <div class="field"><label>Statement day</label><input id="f-stmt" inputmode="numeric" placeholder="18"></div>
+          <div class="field"><label>Due day</label><input id="f-due" inputmode="numeric" placeholder="8"></div>
+        </div>
+        <div class="hinttext"><span>ℹ︎</span><span>Statement &amp; due dates aren’t printed on the card — find them on any monthly statement. They’re what make the “best card” maths work.</span></div>
+
+        <div class="datefields">
+          <div class="field"><label>Current outstanding (optional)</label><input id="f-out" inputmode="numeric" placeholder="₹0"></div>
+          <div class="field"><label>Interest rate % p.a.</label><input id="f-apr" inputmode="numeric" placeholder="42"></div>
+        </div>
+
+        <button class="btn" onclick="saveCard()">Add card to wallet</button>
+      </div>
+    </section>
+
+    <!-- DETAIL -->
+    <section class="screen" id="detail"><div id="detail-body"></div></section>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <nav class="nav">
+    <button class="active" id="nav-home" onclick="go('home')">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/></svg></span>Cards</button>
+    <button class="fab" id="nav-purchase" onclick="go('purchase')">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button id="nav-add" onclick="go('add')">
+      <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/></svg></span>Add</button>
+  </nav>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
